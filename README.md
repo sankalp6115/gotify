@@ -35,6 +35,20 @@ gotify.warning("Server", "90% Storage Full") # Priority = 7
 gotify.error("Server", "Syncing Failed, Internet Outage") # Priority = 10
 ```
 
+#### Async Usage
+
+Use `AsyncGotify` in async applications (such as FastAPI or asyncio services) to avoid blocking the event loop:
+
+```python
+from gotify import AsyncGotify, NotificationError
+
+async with AsyncGotify(server, token) as gotify:
+    try:
+        await gotify.info("API", "Request processed")
+    except NotificationError as err:
+        print(f"Notification failed: {err}")
+```
+
 #### CLI Usage
 
 Set `GOTIFY_SERVER` and `GOTIFY_TOKEN` in your environment or `.env` file (or pass `--server` and `--token`):
@@ -55,5 +69,5 @@ Contributions are welcome! This is a homelab utility, so keep changes minimal an
 
 **Guidelines:**
 - Keep the API simple — `send()`, `success()`, `info()`, `warning()`, `error()` should stay the primary interface.
-- No new required dependencies — `requests` and `python-dotenv` are the only allowed deps.
+- No new required dependencies — `httpx` and `python-dotenv` are the only allowed deps.
 - Test your changes manually against a running Gotify server before submitting.
