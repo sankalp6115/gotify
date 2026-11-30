@@ -16,7 +16,6 @@ This repository contains python scripts to abstract the process of sending notif
 ```python
 from gotify import Gotify, NotificationError
 
-# Uses explicit credentials, or falls back to GOTIFY_SERVER and GOTIFY_TOKEN env vars
 gotify = Gotify(server, token)
 
 gotify.send(title, message, priority_level)

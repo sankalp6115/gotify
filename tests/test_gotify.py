@@ -4,43 +4,34 @@ import io
 import os
 import unittest
 from contextlib import redirect_stderr
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import requests
 
 from gotify import Gotify, NotificationError
-from gotify.gotify_cli import main
+from gotify.gotify_cli import PACKAGE_ENV, main
 
 
 class TestGotifyClient(unittest.TestCase):
     def test_init_normalizes_server_url(self) -> None:
         client = Gotify("https://gotify.example.com/", "app-token")
-        self.assertEqual(client.server, "https://gotify.example.com")
         self.assertEqual(client.url, "https://gotify.example.com/message")
         self.assertEqual(client.headers["Authorization"], "Bearer app-token")
 
-    def test_init_falls_back_to_env_vars(self) -> None:
+    def test_init_requires_explicit_valid_credentials(self) -> None:
         with patch.dict(
             os.environ,
-            {"GOTIFY_SERVER": "http://localhost:8080/", "GOTIFY_TOKEN": "env-token"},
+            {"GOTIFY_SERVER": "https://env.example.com", "GOTIFY_TOKEN": "env-token"},
             clear=True,
         ):
-            client = Gotify()
-        self.assertEqual(client.url, "http://localhost:8080/message")
-        self.assertEqual(client.token, "env-token")
-
-    def test_init_raises_on_missing_credentials(self) -> None:
-        with patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(NotificationError):
-                Gotify()
+                Gotify("", "app-token")
             with self.assertRaises(NotificationError):
-                Gotify("https://gotify.example.com", None)
-
-    def test_init_raises_on_invalid_scheme(self) -> None:
+                Gotify("https://gotify.example.com", "")
         with self.assertRaises(NotificationError):
             Gotify("gotify.example.com", "app-token")
 
-    @patch("gotify.gotify.requests.post")
+    @patch("gotify.client.requests.post")
     def test_send_posts_expected_payload(self, mock_post: MagicMock) -> None:
         mock_response = MagicMock()
         mock_post.return_value = mock_response
@@ -56,7 +47,7 @@ class TestGotifyClient(unittest.TestCase):
         )
         mock_response.raise_for_status.assert_called_once()
 
-    @patch("gotify.gotify.requests.post")
+    @patch("gotify.client.requests.post")
     def test_level_helpers_send_expected_prefix_and_priority(self, mock_post: MagicMock) -> None:
         client = Gotify("https://gotify.example.com", "app-token")
         cases = [
@@ -74,7 +65,7 @@ class TestGotifyClient(unittest.TestCase):
                 {"title": "Host", "message": expected_msg, "priority": expected_priority},
             )
 
-    @patch("gotify.gotify.requests.post")
+    @patch("gotify.client.requests.post")
     def test_send_wraps_request_exception_in_notification_error(self, mock_post: MagicMock) -> None:
         mock_post.side_effect = requests.Timeout("timed out")
         client = Gotify("https://gotify.example.com", "app-token")
@@ -85,8 +76,8 @@ class TestGotifyClient(unittest.TestCase):
 
 class TestGotifyCLI(unittest.TestCase):
     @patch("gotify.gotify_cli.load_dotenv")
-    @patch("gotify.gotify.requests.post")
-    def test_cli_send_with_env_and_priority(self, mock_post: MagicMock, _mock_dotenv: MagicMock) -> None:
+    @patch("gotify.client.requests.post")
+    def test_cli_send_with_env_and_priority(self, mock_post: MagicMock, mock_dotenv: MagicMock) -> None:
         with patch.dict(
             os.environ,
             {"GOTIFY_SERVER": "https://gotify.example.com", "GOTIFY_TOKEN": "cli-token"},
@@ -95,11 +86,12 @@ class TestGotifyCLI(unittest.TestCase):
             exit_code = main(["-t", "Server", "-m", "Hello", "-p", "7"])
 
         self.assertEqual(exit_code, 0)
+        self.assertEqual(mock_dotenv.call_args_list, [call(), call(PACKAGE_ENV)])
         _, kwargs = mock_post.call_args
         self.assertEqual(kwargs["json"], {"title": "Server", "message": "Hello", "priority": 7})
 
     @patch("gotify.gotify_cli.load_dotenv")
-    @patch("gotify.gotify.requests.post")
+    @patch("gotify.client.requests.post")
     def test_cli_level_option(self, mock_post: MagicMock, _mock_dotenv: MagicMock) -> None:
         exit_code = main(
             [
@@ -133,7 +125,7 @@ class TestGotifyCLI(unittest.TestCase):
         self.assertIn("Error:", stderr.getvalue())
 
     @patch("gotify.gotify_cli.load_dotenv")
-    @patch("gotify.gotify.requests.post")
+    @patch("gotify.client.requests.post")
     def test_cli_request_failure_returns_error(self, mock_post: MagicMock, _mock_dotenv: MagicMock) -> None:
         mock_post.side_effect = requests.ConnectionError("refused")
         stderr = io.StringIO()

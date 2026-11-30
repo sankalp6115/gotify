@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import requests
 
 from .exceptions import NotificationError
@@ -9,34 +8,21 @@ from .exceptions import NotificationError
 class Gotify:
     """Lightweight client for sending notifications to a self-hosted Gotify server."""
 
-    def __init__(
-        self,
-        server: str | None = None,
-        token: str | None = None,
-        timeout: float = 5.0,
-    ) -> None:
-        resolved_server = (server if server is not None else os.getenv("GOTIFY_SERVER") or "").strip().rstrip("/")
-        resolved_token = (token if token is not None else os.getenv("GOTIFY_TOKEN") or "").strip()
+    def __init__(self, server: str, token: str, timeout: float = 5.0) -> None:
+        server = (server or "").strip().rstrip("/")
+        token = (token or "").strip()
 
-        if not resolved_server:
+        if not server.startswith(("http://", "https://")):
             raise NotificationError(
-                "Gotify server URL is required (pass `server` or set `GOTIFY_SERVER`)."
+                "Gotify server URL is required and must start with http:// or https://."
             )
-        if not resolved_server.startswith(("http://", "https://")):
-            raise NotificationError(
-                "Gotify server URL must start with 'http://' or 'https://'."
-            )
-        if not resolved_token:
-            raise NotificationError(
-                "Gotify token is required (pass `token` or set `GOTIFY_TOKEN`)."
-            )
+        if not token:
+            raise NotificationError("Gotify token is required.")
 
-        self.server = resolved_server
-        self.token = resolved_token
+        self.url = f"{server}/message"
         self.timeout = timeout
-        self.url = f"{resolved_server}/message"
         self.headers = {
-            "Authorization": f"Bearer {resolved_token}",
+            "Authorization": f"Bearer {token}",
             "Accept": "application/json",
         }
 
@@ -45,11 +31,7 @@ class Gotify:
         try:
             response = requests.post(
                 self.url,
-                json={
-                    "title": title,
-                    "message": message,
-                    "priority": priority,
-                },
+                json={"title": title, "message": message, "priority": priority},
                 timeout=self.timeout,
                 headers=self.headers,
             )
