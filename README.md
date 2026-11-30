@@ -2,34 +2,47 @@
 This repository contains python scripts to abstract the process of sending notifications from a Gotify Server to a client using simple python statements.
 
 ### Instructions to use:
-- git clone https://github.com/sankalp6115/homelab-gotify
-- cd homelab-gotify
+- git clone https://github.com/sankalp6115/gotify
+- cd gotify
 - pip install -e .
 
 #### Sending a notification has three parameters:
-- **Title**: short title of what the notification and its source.
-- **Description**: Main content of notification. 
-- **Priority**: An integer value that determines notification's importance. Higher values result in higher-priority notifications on supported Gotify Clients (such as android).
+- **Title**: short title of what the notification is about and its source.
+- **Message**: Main content of notification.
+- **Priority**: An integer value that determines notification's importance (default: `5`). Higher values result in higher-priority notifications on supported Gotify Clients (such as Android).
 
 ### Documentation
 
 ```python
-from gotify import Gotify
+from gotify import Gotify, NotificationError
 
-gotify = Gotify(server,token)
+# Uses explicit credentials, or falls back to GOTIFY_SERVER and GOTIFY_TOKEN env vars
+gotify = Gotify(server, token)
 
 gotify.send(title, message, priority_level)
 
-gotify.send("Server", "Nightly Backup Completed")
+try:
+    gotify.send("Server", "Nightly Backup Completed")
+except NotificationError as err:
+    print(f"Notification failed: {err}")
 ```
 
 #### Other Methods
 
 ```python
 gotify.success("Server", "Inference Completed Successfully") # Priority = 4
-gotify.info("Jellyfin","Movie upload started") # Priority = 3
-gotify.warning("Server","90% Storage Full") # Priority = 7
-gotify.error("Server","Syncing Failed, Internet Outage") # Priority = 10
+gotify.info("Jellyfin", "Movie upload started") # Priority = 3
+gotify.warning("Server", "90% Storage Full") # Priority = 7
+gotify.error("Server", "Syncing Failed, Internet Outage") # Priority = 10
+```
+
+#### CLI Usage
+
+Set `GOTIFY_SERVER` and `GOTIFY_TOKEN` in your environment or `.env` file (or pass `--server` and `--token`):
+
+```bash
+gotify-cli -t "Server" -m "Nightly Backup Completed" -p 5
+gotify-cli -t "Server" -m "90% Storage Full" -l warning
 ```
 
 ### Contribution:

@@ -17,4 +17,5 @@ gotify-cli = "gotify.gotify_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["gotify*"]
+include = ["gotify"]
+

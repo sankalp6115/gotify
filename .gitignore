@@ -1,5 +1,7 @@
 __pycache__
 *.egg-info
+build
 .env
-*.env
-.env*
+!.env.example
+!.env.example
+
