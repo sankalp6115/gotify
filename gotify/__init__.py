@@ -1,4 +1,4 @@
-from .client import Gotify
+from .client import AsyncGotify, Gotify, SyncGotify
 from .exceptions import NotificationError
 
-__all__ = ["Gotify", "NotificationError"]
+__all__ = ["AsyncGotify", "Gotify", "NotificationError", "SyncGotify"]
