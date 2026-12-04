@@ -19,3 +19,9 @@ gotify-cli = "gotify.gotify_cli:main"
 where = ["."]
 include = ["gotify"]
 
+[dependency-groups]
+dev = [
+    "build>=1.4.4",
+    "twine>=6.2.0",
+]
+
