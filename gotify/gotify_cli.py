@@ -8,7 +8,7 @@ from typing import Sequence
 
 from dotenv import load_dotenv
 
-from .client import Gotify
+from .client import SyncGotify
 from .exceptions import NotificationError
 
 LEVELS = ("info", "success", "warning", "error")
@@ -36,11 +36,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     token = args.token or os.getenv("GOTIFY_TOKEN") or ""
 
     try:
-        client = Gotify(server, token)
-        if args.level:
-            getattr(client, args.level)(args.title, args.message)
-        else:
-            client.send(args.title, args.message, priority=args.priority)
+        with SyncGotify(server, token) as client:
+            if args.level:
+                getattr(client, args.level)(args.title, args.message)
+            else:
+                client.send(args.title, args.message, priority=args.priority)
     except NotificationError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
